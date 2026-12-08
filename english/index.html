@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GoAbroad English · 出国口语场景跟学与手敲默写舱</title>
+  <meta name="description" content="24大高频出国真实场景、192句地道口语：支持语音跟读、核心短语挖空默写、全句盲打手敲逐词纠错与错题本巩固。" />
+  <link rel="icon" type="image/svg+xml" href="./brand.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="GoAbroad" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" data-nav="home" aria-label="返回首页">
+      <img src="./brand.svg" alt="GoAbroad Logo" width="40" height="40" />
+      <div>
+        <span class="brand-name">GoAbroad <i>English</i></span>
+        <small>24 SCENES · TYPE TO MASTER</small>
+      </div>
+    </a>
+
+    <nav class="topnav" aria-label="主导航">
+      <button type="button" class="nav-btn active" data-nav="home">📚 24大场景</button>
+      <button type="button" class="nav-btn" data-nav="practice">⌨️ 沉浸默写</button>
+      <button type="button" class="nav-btn" data-nav="mistakes">📕 错题本 <span id="mistake-badge">0</span></button>
+    </nav>
+
+    <div class="topbar-controls">
+      <select id="voice-accent" class="mini-select" aria-label="口音选择" title="朗读口音">
+        <option value="en-US">🇺🇸 美音</option>
+        <option value="en-GB">🇬🇧 英音</option>
+      </select>
+      <select id="voice-rate" class="mini-select" aria-label="语速选择" title="朗读语速">
+        <option value="0.78">0.78x 慢速</option>
+        <option value="0.96" selected>1.0x 常速</option>
+        <option value="1.15">1.15x 进阶</option>
+      </select>
+      <button type="button" class="icon-pill-btn" id="open-sync-btn" title="备份与进度设置">⚙️</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ==================== VIEW 1: SCENARIOS HUB ==================== -->
+    <section id="view-home" class="view">
+      <div class="hero-card">
+        <div class="hero-left">
+          <div class="eyebrow">✦ NATURAL AMERICAN ENGLISH · 地道美式口语 · 边敲边记</div>
+          <h1>24个出国高频场景，<br /><span>手敲默写</span>把地道美式口语刻进肌肉记忆。</h1>
+          <p class="hero-desc">
+            告别死板教科书长句！全部 192 句均按美国人真实口语习惯打磨（连读缩略、地道短语与松弛语气），覆盖机场、海关、租车、酒店、餐厅、咖啡馆到请路人拍照。支持<strong>美音跟读 → 挖空默写 → 全句盲打逐词纠错</strong>，错句自动进错题本。
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="primary-btn" id="hero-start-dictation">⌨️ 开始沉浸默写 ↗</button>
+            <button type="button" class="ocean-btn" id="hero-random-quiz">🎲 随机抽查 10 句</button>
+            <button type="button" class="outlined-btn" id="open-add-sentence-btn">＋ 添加自定义句</button>
+          </div>
+        </div>
+
+        <div class="hero-stats-box">
+          <div class="stat-top">
+            <div>
+              <small>总默写掌握进度</small>
+              <strong id="stat-mastered">0 / 192</strong>
+            </div>
+            <span class="streak-pill" id="stat-streak">🔥 连续打卡 1 天</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="stat-progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-mini">
+              <small>场景总数</small>
+              <b id="stat-scenes">24 个</b>
+            </div>
+            <div class="stat-mini">
+              <small>待复习错句</small>
+              <b id="stat-mistakes">0 句</b>
+            </div>
+            <div class="stat-mini">
+              <small>今日默对</small>
+              <b id="stat-today">0 句</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Category Filter -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="home-search" placeholder="搜索场景或任意中英文句子（例如：退税、自动挡、少冰、拍照、allergies）..." autocomplete="off" />
+          <button type="button" class="clear-btn" id="home-search-clear" hidden aria-label="清空搜索">×</button>
+        </div>
+        <div class="chips" id="category-chips" role="group" aria-label="按类别筛选场景"></div>
+      </div>
+
+      <!-- Search Results Preview (when typing a query) -->
+      <div id="global-search-results" class="search-results-panel" hidden></div>
+
+      <!-- 24 Scenarios Grid -->
+      <div class="scenario-grid" id="scenario-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: PRACTICE STUDIO ==================== -->
+    <section id="view-practice" class="view" hidden>
+      <div class="practice-topbar">
+        <button type="button" class="back-btn" data-nav="home">← 返回全部场景</button>
+        <div class="practice-title-wrap">
+          <select id="scenario-switcher" class="scenario-select" aria-label="切换场景"></select>
+          <span class="scene-progress-pill" id="practice-scene-progress">0 / 8 已掌握</span>
+        </div>
+        <div class="mode-tabs" role="tablist" aria-label="学习与默写模式">
+          <button type="button" class="mode-tab" data-mode="study">📖 跟学浏览</button>
+          <button type="button" class="mode-tab" data-mode="cloze">✏️ 挖空默写</button>
+          <button type="button" class="mode-tab active" data-mode="dictation">⌨️ 全句手敲</button>
+        </div>
+      </div>
+
+      <!-- Mode A: Study List -->
+      <div id="panel-study" class="practice-panel" hidden></div>
+
+      <!-- Mode B & C: Cloze / Full Dictation Interactive Card -->
+      <div id="panel-typing" class="practice-panel">
+        <div class="typing-stage">
+          <div class="typing-card" id="typing-card">
+            <div class="typing-card-head">
+              <div class="typing-badges">
+                <span class="pill-tag" id="typing-index-tag">第 1 / 8 句</span>
+                <span class="pill-tag scene-tag" id="typing-scene-tag">🛫 值机托运与选座</span>
+                <span class="pill-tag mastered-tag" id="typing-mastered-tag" hidden>✓ 已默对掌握</span>
+              </div>
+              <div class="typing-head-ops">
+                <button type="button" class="small-chip-btn" id="btn-toggle-mistake" title="加入/移出错题本">📕 收藏错题</button>
+                <button type="button" class="small-chip-btn" id="btn-play-audio" title="朗读英文 (Tab)">🔊 听读音 <kbd>Tab</kbd></button>
+              </div>
+            </div>
+
+            <div class="prompt-zh" id="typing-zh">中文提示加载中...</div>
+            <div class="prompt-tip" id="typing-tip"></div>
+
+            <!-- Cloze Display Area (only in cloze mode) -->
+            <div class="cloze-box" id="cloze-box" hidden></div>
+
+            <!-- Full Dictation Hint Area -->
+            <div class="hint-strip" id="hint-strip" hidden></div>
+
+            <!-- Input Area -->
+            <div class="typing-input-wrap">
+              <textarea id="typing-input" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="在这里直接手敲英文句子，按 Enter 提交校对..."></textarea>
+              <div class="typing-meta-row">
+                <span class="kbd-hints">快捷键：<kbd>Enter</kbd> 提交 / 下一句 · <kbd>Tab</kbd> 朗读 · <kbd>Alt+H</kbd> 首字母提示</span>
+                <span class="word-counter" id="word-counter">0 词</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="typing-actions">
+              <div class="typing-actions-left">
+                <button type="button" class="outlined-btn small-btn" id="btn-hint">💡 首字母提示</button>
+                <button type="button" class="outlined-btn small-btn" id="btn-reveal">👀 偷看答案</button>
+                <button type="button" class="outlined-btn small-btn" id="btn-retry" hidden>🔄 清空重默</button>
+              </div>
+              <div class="typing-actions-right">
+                <button type="button" class="outlined-btn small-btn" id="btn-prev">← 上一句</button>
+                <button type="button" class="primary-btn compact" id="btn-check">✓ 提交检查</button>
+                <button type="button" class="ocean-btn compact" id="btn-next">下一句 →</button>
+              </div>
+            </div>
+
+            <!-- Word-by-word Diff Result -->
+            <div class="diff-panel" id="diff-panel" hidden></div>
+          </div>
+
+          <!-- Sentence Dots Navigator -->
+          <div class="dots-nav-card">
+            <div class="dots-nav-head">
+              <strong>本组句子进度（点击跳转）</strong>
+              <label class="auto-read-toggle">
+                <input type="checkbox" id="opt-auto-audio" checked /> 切题自动朗读
+              </label>
+            </div>
+            <div class="sentence-dots" id="sentence-dots"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MISTAKE NOTEBOOK ==================== -->
+    <section id="view-mistakes" class="view" hidden>
+      <div class="section-head-row">
+        <div>
+          <div class="eyebrow">MISTAKE NOTEBOOK · 错题攻克本</div>
+          <h2>默写薄弱句与收藏复习</h2>
+          <p class="muted-sub">凡是手敲拼错或手动标记的句子都会自动收进这里，全句默对一次后可一键移出。</p>
+        </div>
+        <div class="section-head-actions">
+          <button type="button" class="primary-btn compact" id="btn-practice-mistakes-full">⌨️ 全句默写全部错题</button>
+          <button type="button" class="ocean-btn compact" id="btn-practice-mistakes-cloze">✏️ 挖空复习错题</button>
+        </div>
+      </div>
+      <div id="mistakes-list" class="mistakes-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <strong>GoAbroad English · 出国口语默写舱</strong>
+    <p>纯本地保存学习进度，支持离线手敲默写与 JSON 备份 · 祝你旅途开口自信、玩得开心！</p>
+  </footer>
+
+  <!-- Modal: Add Custom Sentence -->
+  <dialog id="add-sentence-dialog" class="modal">
+    <form class="modal-inner" id="add-sentence-form" method="dialog">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">CUSTOM SENTENCE</div>
+          <h3>添加你想背的出国句子</h3>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="add-sentence-dialog" aria-label="关闭">×</button>
+      </div>
+      <div class="form-field">
+        <label for="cs-scene">放入哪个场景 *</label>
+        <select id="cs-scene" required></select>
+      </div>
+      <div class="form-field">
+        <label for="cs-en">英文句子 *</label>
+        <textarea id="cs-en" rows="2" required placeholder="例如：Could we get a table by the river for sunset?"></textarea>
+      </div>
+      <div class="form-field">
+        <label for="cs-zh">中文释义 *</label>
+        <input id="cs-zh" type="text" required placeholder="例如：我们可以要一个靠河看日落的座位吗？" />
+      </div>
+      <div class="form-field">
+        <label for="cs-blank">核心挖空短语（可选，须为英文原句中的连续片段）</label>
+        <input id="cs-blank" type="text" placeholder="例如：a table by the river（留空则自动挖取核心词）" />
+      </div>
+      <div class="form-field">
+        <label for="cs-tip">实用备注 Tip（可选）</label>
+        <input id="cs-tip" type="text" placeholder="例如：看日落餐厅通用句" />
+      </div>
+      <p class="form-error" id="cs-error" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="outlined-btn" data-close-dialog="add-sentence-dialog">取消</button>
+        <button type="submit" class="primary-btn compact">保存并开始练习</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Backup & Settings -->
+  <dialog id="sync-dialog" class="modal">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">PROGRESS &amp; BACKUP</div>
+          <h3>学习进度备份与设置</h3>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="sync-dialog" aria-label="关闭">×</button>
+      </div>
+      <p class="muted-sub" style="margin-bottom:14px;">你的已掌握句子、错题本、打卡天数和自定义句子均保存在本地浏览器。可以随时导出 JSON 文件备份或换设备导入。</p>
+      <div class="sync-actions">
+        <button type="button" class="primary-btn compact" id="btn-export-json">📤 导出学习进度 JSON</button>
+        <label class="outlined-btn small-btn" style="cursor:pointer;">
+          📥 导入进度备份
+          <input type="file" id="input-import-json" accept="application/json" hidden />
+        </label>
+        <button type="button" class="outlined-btn small-btn danger-btn" id="btn-reset-progress">🗑️ 清空掌握进度</button>
+      </div>
+      <p id="sync-status-msg" class="sync-msg"></p>
+    </div>
+  </dialog>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "GoAbroad English · 美式口语默写舱",
+  "short_name": "GoAbroad",
+  "description": "24大出国高频场景 · 192句地道美式口语跟读与手敲默写",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "./brand.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
