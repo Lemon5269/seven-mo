@@ -1,0 +1,16 @@
+{
+  "name": "7 & mo · 一起，慢慢看世界",
+  "short_name": "7 & mo",
+  "description": "7 & mo 双人多旅程旅行手账 · 葡萄牙与江西普陀山实拍回忆",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fffdf9",
+  "theme_color": "#ff5e6c",
+  "icons": [
+    {
+      "src": "./brand.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

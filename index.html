@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>7 &amp; mo · 一起，慢慢看世界</title>
+  <meta name="description" content="7 & mo 双人多旅程旅行手账 · 收录葡萄牙自驾大环线与未来每一趟看海、追日落的旅程，内置 Google Maps 路线地图与多点导航。" />
+  <link rel="icon" type="image/svg+xml" href="./brand.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#ff5e6c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="7 & mo" />
+  <link rel="stylesheet" href="./vendor/leaflet.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文内容</a>
+
+  <header class="topbar">
+    <a class="brand" href="?view=home" data-nav="home" aria-label="7 & mo 首页">
+      <img src="./brand.svg" alt="7 & mo Logo" width="42" height="42" />
+      <div>
+        <span class="brand-name">7 <i>&amp;</i> mo</span>
+        <small>OUR LITTLE WORLD</small>
+      </div>
+    </a>
+
+    <nav class="topnav" aria-label="主导航">
+      <button type="button" class="nav-btn active" data-nav="home">全部旅程</button>
+      <button type="button" class="nav-btn" data-nav="trip">每日行程</button>
+      <button type="button" class="nav-btn" data-nav="map">地图探索</button>
+      <button type="button" class="nav-btn" data-nav="bookings">出行工具箱 <span id="booking-count">0/8</span></button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="trip-switcher" id="trip-switcher-wrap" hidden>
+        <span class="switcher-dot" aria-hidden="true">📍</span>
+        <select id="trip-switcher" aria-label="切换当前旅程"></select>
+      </div>
+      <button type="button" class="avatar" id="open-drawer-btn" title="收藏与全站同步备份" aria-label="打开收藏与备份">
+        7 / m
+        <span class="avatar-dot" id="fav-dot" hidden></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ==================== VIEW: HOME (MULTI-TRIP ARCHIVE) ==================== -->
+    <section id="view-home" class="view">
+      <div class="home-hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="little-star">✦</span> 7 &amp; MO · PERSONAL TRAVEL ATLAS</div>
+          <h1>世界很大，<br />我们沿着<span>海与日落</span>慢慢走。</h1>
+          <p class="hero-description">
+            7 &amp; mo 的双人多旅程旅行手账。从 2027 葡萄牙山海河自驾大环线出发，把未来每一趟想一起去看的海岸、湖泊、公路与城市都收进同一本手账里——每趟旅程自带每日小地图、Google Maps 导航与行前工具箱。
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="primary-btn" id="hero-open-active-btn">
+              <span id="hero-active-label">打开当前旅程 · 葡萄牙</span>
+              <span>↗</span>
+            </button>
+            <button type="button" class="outlined-btn" id="open-new-trip-hero">
+              <span>＋ 新建一段旅程</span>
+            </button>
+          </div>
+          <div class="hero-bottom">
+            <span class="duo-badge">7 <i>♥</i> mo</span>
+            <span id="atlas-stats">已收录 1 趟旅程 · 46 个精选点位 · 7 场黄金日落</span>
+          </div>
+        </div>
+
+        <div class="landscape" aria-label="7 & mo 双人山海旅行明信片插画">
+          <svg viewBox="0 0 660 540" xmlns="http://www.w3.org/2000/svg" role="img">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0.3" y2="1">
+                <stop offset="0%" stop-color="#7dd3fc"/>
+                <stop offset="48%" stop-color="#ffd6a5"/>
+                <stop offset="100%" stop-color="#ff7e79"/>
+              </linearGradient>
+              <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0ea5e9"/>
+                <stop offset="100%" stop-color="#2563eb"/>
+              </linearGradient>
+              <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="100%" stop-color="#059669"/>
+              </linearGradient>
+              <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#6ee7b7"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+            </defs>
+            <rect width="660" height="540" fill="url(#skyGrad)"/>
+            <circle cx="195" cy="184" r="66" fill="#fff9db" opacity="0.96"/>
+            <circle cx="195" cy="184" r="96" fill="#ffe08a" opacity="0.35"/>
+            <path d="M90 116 Q130 100 170 114 Q210 98 250 118" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.78"/>
+            <path d="M400 102 Q445 88 490 104 Q530 92 565 108" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.72"/>
+            <path d="M0 245 Q130 235 260 250 L240 540 L0 540 Z" fill="url(#seaGrad)"/>
+            <g stroke="#fff3b0" stroke-linecap="round" opacity="0.82">
+              <line x1="150" y1="268" x2="235" y2="268" stroke-width="4.5"/>
+              <line x1="130" y1="288" x2="220" y2="288" stroke-width="3.5"/>
+              <line x1="165" y1="308" x2="230" y2="308" stroke-width="3"/>
+              <line x1="115" y1="330" x2="195" y2="330" stroke-width="2.5"/>
+            </g>
+            <path d="M210 265 Q340 190 480 235 Q580 265 660 220 L660 540 L180 540 Z" fill="url(#hill2)"/>
+            <path d="M165 340 Q315 265 465 325 Q575 365 660 305 L660 540 L125 540 Z" fill="url(#hill1)"/>
+            <g fill="none" stroke="#ffffff" stroke-width="1.8" opacity="0.38">
+              <path d="M350 280 Q440 255 550 285"/>
+              <path d="M330 302 Q435 276 565 308"/>
+              <path d="M375 326 Q470 304 590 332"/>
+            </g>
+            <path d="M660 365 Q540 380 465 415 Q380 455 290 435 Q210 420 140 480 L110 540 L260 540 Q335 485 430 468 Q545 445 660 415 Z" fill="#38bdf8" opacity="0.94"/>
+            <g transform="translate(215, 224)">
+              <rect x="0" y="10" width="12" height="24" rx="2" fill="#ffffff"/>
+              <rect x="-2" y="4" width="16" height="8" rx="2" fill="#ff5e6c"/>
+              <circle cx="6" cy="8" r="2.4" fill="#fff59d"/>
+            </g>
+            <path d="M315 390 Q380 355 445 390" fill="none" stroke="#ff5e6c" stroke-width="4.5"/>
+            <line x1="305" y1="373" x2="455" y2="373" stroke="#ff5e6c" stroke-width="3.5"/>
+            <g transform="translate(505, 314)">
+              <rect x="0" y="14" width="34" height="20" fill="#ffffff" rx="3"/>
+              <polygon points="-4,14 17,0 38,14" fill="#ff6b6b"/>
+              <rect x="13" y="22" width="7" height="12" fill="#2563eb"/>
+            </g>
+            <path d="M185 470 C155 410, 175 325, 225 270 C285 215, 365 205, 425 235 C500 265, 555 315, 520 365 C460 435, 325 465, 200 475"
+                  fill="none" stroke="#ffffff" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.95"/>
+            <g font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700">
+              <circle cx="188" cy="472" r="13" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+              <text x="188" y="477" text-anchor="middle" fill="#ffffff">1</text>
+              <text x="132" y="500" fill="#ffffff" font-size="12">Lisboa</text>
+
+              <circle cx="223" cy="272" r="13" fill="#0ea5e9" stroke="#ffffff" stroke-width="2.5"/>
+              <text x="223" y="277" text-anchor="middle" fill="#ffffff">2</text>
+              <text x="202" y="277" text-anchor="end" fill="#ffffff" font-size="12">Atlantic</text>
+
+              <circle cx="385" cy="222" r="13" fill="#ff5e6c" stroke="#ffffff" stroke-width="2.5"/>
+              <text x="385" y="227" text-anchor="middle" fill="#ffffff">3</text>
+              <text x="358" y="200" fill="#18243d" font-size="12">Porto</text>
+
+              <circle cx="524" cy="355" r="13" fill="#f97316" stroke="#ffffff" stroke-width="2.5"/>
+              <text x="524" y="360" text-anchor="middle" fill="#ffffff">4</text>
+              <text x="488" y="392" fill="#ffffff" font-size="12">Douro</text>
+
+              <circle cx="378" cy="450" r="13" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+              <text x="378" y="455" text-anchor="middle" fill="#ffffff">5</text>
+              <text x="342" y="480" fill="#ffffff" font-size="12">Next...</text>
+            </g>
+          </svg>
+          <div class="postmark">
+            <strong>7 &amp; MO</strong>
+            <span>TRAVEL ATLAS</span>
+            <b>WORLDWIDE</b>
+          </div>
+          <div class="illustration-note">COLLECTING SUNSETS, COASTS &amp; RIVERS</div>
+        </div>
+      </div>
+
+      <!-- Journey Collection (Multi-Trip) -->
+      <section class="journey-section" id="journeys-section">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">OUR JOURNEYS · 旅程档案馆</div>
+            <h2>我们的全部旅程</h2>
+          </div>
+          <div class="journey-toolbar">
+            <div class="chips" id="home-status-chips" role="group" aria-label="按旅程状态筛选">
+              <button type="button" class="chip active" data-trip-status="all">全部</button>
+              <button type="button" class="chip" data-trip-status="upcoming">即将出发</button>
+              <button type="button" class="chip" data-trip-status="wishlist">心愿单</button>
+              <button type="button" class="chip" data-trip-status="done">已走过</button>
+            </div>
+            <button type="button" class="outlined-btn" id="open-new-trip-btn">＋ 新建旅程</button>
+          </div>
+        </div>
+
+        <div class="journey-grid multi" id="journey-grid"></div>
+        <p class="local-note">每新建一个旅程都可以点进去添加每日地点、生成 Google 路线小地图与预约清单；点击右上角 <strong>7 / m</strong> 可一键导出全站 JSON 备份同步给对方。</p>
+      </section>
+
+      <!-- World Footprint Map -->
+      <section class="footprint-section">
+        <div class="section-heading compact">
+          <div>
+            <div class="eyebrow">WORLD FOOTPRINT · 双人世界足迹</div>
+            <h2>点亮我们的下一座城</h2>
+          </div>
+          <div class="footprint-legend">
+            <span><i class="fp-dot upcoming"></i> 即将出发</span>
+            <span><i class="fp-dot wishlist"></i> 心愿单</span>
+            <span><i class="fp-dot done"></i> 已走过</span>
+          </div>
+        </div>
+        <div class="footprint-map-card">
+          <div id="world-footprint-map" aria-label="7 & mo 世界足迹地图"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== VIEW: TRIP ==================== -->
+    <section id="view-trip" class="view" hidden>
+      <div class="trip-top">
+        <button type="button" class="back-link" data-nav="home">← 返回全部旅程</button>
+        <div class="trip-title-row">
+          <div>
+            <div class="eyebrow" id="trip-eyebrow">TRIP ITINERARY</div>
+            <h1 id="trip-heading">旅程标题</h1>
+            <p id="trip-subheading">旅程副标题</p>
+          </div>
+          <div class="trip-stamp">
+            <span id="trip-stamp-dates">07 — 14</span>
+            <small id="trip-stamp-meta">TRAVEL JOURNAL</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="tools" id="trip-tools">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="trip-search" placeholder="搜索地点、日落、海景、餐厅、日期..." autocomplete="off" />
+          <kbd>/</kbd>
+          <button type="button" class="clear-search" id="trip-search-clear" hidden aria-label="清空搜索">×</button>
+        </div>
+        <div class="tools-bottom">
+          <div class="chips" id="trip-type-chips" role="group" aria-label="分类筛选">
+            <button type="button" class="chip active" data-type="all">全部</button>
+            <button type="button" class="chip" data-type="sunset">🌅 黄金日落</button>
+            <button type="button" class="chip" data-type="water">🌊 海与河</button>
+            <button type="button" class="chip" data-type="photo">📸 出片机位</button>
+            <button type="button" class="chip" data-type="attraction">景点与古迹</button>
+            <button type="button" class="chip" data-type="food">美食与咖啡</button>
+            <button type="button" class="chip" data-type="hotel">住宿</button>
+            <button type="button" class="chip" data-type="transit">交通租车</button>
+          </div>
+          <div class="tools-right">
+            <label class="fav-toggle"><input type="checkbox" id="trip-fav-only" /> 只看收藏</label>
+            <button type="button" class="reset-btn" id="trip-reset-btn" hidden>重置筛选</button>
+            <button type="button" class="outlined-btn small-btn" id="open-add-place-btn">＋ 添加地点</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="day-strip" id="day-strip" role="tablist" aria-label="按日期切换"></div>
+
+      <div id="trip-search-banner" class="search-scope-banner" hidden></div>
+
+      <div class="trip-layout">
+        <div class="trip-main" id="trip-timeline"></div>
+        <aside class="trip-sidebar" id="trip-sidebar"></aside>
+      </div>
+
+      <section class="stay-section" id="stay-section">
+        <div class="section-heading compact">
+          <div>
+            <div class="eyebrow">WHERE WE STAY</div>
+            <h2>住宿与停车速查</h2>
+          </div>
+          <button type="button" class="outlined-btn small-btn" id="open-add-stay-btn">＋ 添加住宿</button>
+        </div>
+        <div class="stay-grid" id="stay-grid"></div>
+      </section>
+    </section>
+
+    <!-- ==================== VIEW: MAP ==================== -->
+    <section id="view-map" class="view" hidden>
+      <div class="map-header">
+        <div>
+          <div class="eyebrow" id="map-eyebrow">GOOGLE MAPS EXPLORER</div>
+          <h1 id="map-heading">地图探索</h1>
+        </div>
+        <div class="map-layer-bar" role="group" aria-label="地图图层切换">
+          <button type="button" class="layer-btn active" data-layer="google_road">Google 街道</button>
+          <button type="button" class="layer-btn" data-layer="google_hybrid">Google 卫星</button>
+          <button type="button" class="layer-btn" data-layer="google_terrain">Google 地形</button>
+          <button type="button" class="layer-btn" data-layer="amap_road">高德直连</button>
+          <button type="button" class="layer-btn" data-layer="osm">OSM 备用</button>
+        </div>
+      </div>
+
+      <div class="tools map-tools">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="map-search" placeholder="在当前旅程地图中搜索景点、日落、餐厅..." autocomplete="off" />
+          <button type="button" class="clear-search" id="map-search-clear" hidden aria-label="清空搜索">×</button>
+        </div>
+        <div class="tools-bottom map-filters-row">
+          <div class="chips" id="map-region-chips"></div>
+          <div class="map-controls-right">
+            <select id="map-day-select" aria-label="按日期筛选地图路线"></select>
+            <select id="map-type-select" aria-label="按类型筛选地图点位">
+              <option value="all">全部类型</option>
+              <option value="sunset">🌅 黄金日落</option>
+              <option value="water">🌊 海与河</option>
+              <option value="photo">📸 出片机位</option>
+              <option value="attraction">景点与古迹</option>
+              <option value="food">美食与咖啡</option>
+              <option value="hotel">住宿</option>
+              <option value="transit">交通租车</option>
+            </select>
+            <label class="fav-toggle"><input type="checkbox" id="map-in-bounds" /> 只看视野内</label>
+            <button type="button" class="outlined-btn small-btn" id="map-fit-btn">适配点位 ⤢</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-route-bar" id="map-route-bar"></div>
+
+      <div class="map-layout">
+        <div class="map-stage">
+          <div id="leaflet-map" aria-label="交互式 Google Maps 地图"></div>
+          <div class="map-tile-notice" id="map-tile-notice" hidden></div>
+          <div class="mobile-pin-bar" id="mobile-pin-bar" hidden></div>
+        </div>
+        <div class="map-list-pane">
+          <div id="map-selected-card"></div>
+          <div class="map-list-head">
+            <span id="map-list-title">沿途，值得停留。</span>
+            <span id="map-list-count" class="muted-count"></span>
+          </div>
+          <div class="map-list" id="map-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: BOOKINGS & TOOLKIT ==================== -->
+    <section id="view-bookings" class="view" hidden>
+      <div class="trip-top">
+        <div class="trip-title-row">
+          <div>
+            <div class="eyebrow" id="bookings-eyebrow">TRIP TOOLKIT</div>
+            <h1 id="bookings-heading">出行工具箱与预约清单</h1>
+            <p>必办项与可选备选项分开统计；支持填写预约确认号，也可随时追加新的行前事项。</p>
+          </div>
+          <button type="button" class="outlined-btn" id="open-add-booking-btn">＋ 添加预约 / 待办</button>
+        </div>
+      </div>
+
+      <div class="toolkit-summary" id="toolkit-summary"></div>
+
+      <div class="bookings-grid" id="bookings-grid"></div>
+
+      <section class="logistics-section" id="logistics-section">
+        <div class="section-heading compact">
+          <div>
+            <div class="eyebrow">FLIGHTS &amp; TRANSPORT BRIEF</div>
+            <h2>航班、交通与行前速查</h2>
+          </div>
+        </div>
+        <div class="logistics-grid" id="logistics-grid"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">7 <i>&amp;</i> mo · 一起，慢慢看世界</div>
+    <p>双人多旅程慢旅行手账 · 支持自定义扩展目的地与 Google Maps 实时导航</p>
+  </footer>
+
+  <!-- Spot Detail Modal -->
+  <dialog id="place-dialog" class="modal">
+    <div class="modal-inner" id="place-dialog-body"></div>
+  </dialog>
+
+  <!-- Create / Edit Trip Modal -->
+  <dialog id="trip-dialog" class="modal">
+    <form class="modal-inner" id="trip-form" method="dialog">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">NEW CHAPTER · 添加新旅程</div>
+          <h3 id="trip-dialog-title">新建一段旅程</h3>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="trip-dialog" aria-label="关闭">×</button>
+      </div>
+      <input type="hidden" id="tf-id" />
+
+      <div class="quick-presets">
+        <small>快速填入常用目的地坐标：</small>
+        <div class="chips" id="trip-presets">
+          <button type="button" class="chip" data-preset="japan">🇯🇵 日本</button>
+          <button type="button" class="chip" data-preset="iceland">🇮🇸 冰岛</button>
+          <button type="button" class="chip" data-preset="nz">🇳🇿 新西兰</button>
+          <button type="button" class="chip" data-preset="swiss">🇨🇭 瑞士</button>
+          <button type="button" class="chip" data-preset="italy">🇮🇹 意大利</button>
+          <button type="button" class="chip" data-preset="hk">🇭🇰 香港/澳门</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="tf-title">旅程标题 *</label>
+          <input id="tf-title" type="text" required placeholder="例如：冰岛南岸追极光与看海" />
+        </div>
+        <div class="form-field">
+          <label for="tf-status">旅程状态</label>
+          <select id="tf-status">
+            <option value="upcoming">即将出发</option>
+            <option value="wishlist">心愿单</option>
+            <option value="done">已走过</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="tf-country">国家 / 地区（中文）*</label>
+          <input id="tf-country" type="text" required placeholder="例如：冰岛" />
+        </div>
+        <div class="form-field">
+          <label for="tf-country-en">英文名（封面展示）</label>
+          <input id="tf-country-en" type="text" placeholder="例如：Iceland" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="tf-start">出发日期（可选）</label>
+          <input id="tf-start" type="date" />
+        </div>
+        <div class="form-field">
+          <label for="tf-end">返回日期（可选）</label>
+          <input id="tf-end" type="date" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="tf-days">计划天数（1–21）</label>
+          <input id="tf-days" type="number" min="1" max="21" value="5" />
+        </div>
+        <div class="form-field">
+          <label for="tf-theme">手账封面配色</label>
+          <select id="tf-theme">
+            <option value="ocean">海风晴空蓝</option>
+            <option value="sunset">落日珊瑚橘</option>
+            <option value="sage">清新薄荷绿</option>
+            <option value="gold">阳光芒果黄</option>
+            <option value="lavender">梦幻薰衣草</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="tf-gmaps">地图中心（可粘贴 Google Maps 链接自动提取，或填坐标）</label>
+        <input id="tf-gmaps" type="text" placeholder="粘贴 Google Maps 链接，如 https://www.google.com/maps/@64.14,-21.94,8z" />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="tf-lat">中心纬度 (Lat)</label>
+          <input id="tf-lat" type="number" step="0.0001" placeholder="例如：64.1466" />
+        </div>
+        <div class="form-field">
+          <label for="tf-lng">中心经度 (Lng)</label>
+          <input id="tf-lng" type="number" step="0.0001" placeholder="例如：-21.9426" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="tf-summary">旅程简介与灵感</label>
+        <textarea id="tf-summary" rows="3" placeholder="写下想看的风景、自驾路线想法、酒店灵感..."></textarea>
+      </div>
+      <p class="form-error" id="tf-error" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="outlined-btn" data-close-dialog="trip-dialog">取消</button>
+        <button type="submit" class="primary-btn compact">保存并打开旅程</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add Place Modal -->
+  <dialog id="add-place-dialog" class="modal">
+    <form class="modal-inner" id="add-place-form" method="dialog">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">ADD SPOT TO ITINERARY</div>
+          <h3>添加新地点到当前旅程</h3>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="add-place-dialog" aria-label="关闭">×</button>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ap-day">安排在第几天 *</label>
+          <select id="ap-day" required></select>
+        </div>
+        <div class="form-field">
+          <label for="ap-type">地点类型</label>
+          <select id="ap-type">
+            <option value="attraction">景点与古迹</option>
+            <option value="sunset">🌅 黄金日落机位</option>
+            <option value="food">美食与咖啡</option>
+            <option value="hotel">住宿</option>
+            <option value="transit">交通与租车</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ap-name">地点名称 *</label>
+          <input id="ap-name" type="text" required placeholder="例如：镰仓高校前海岸、黑沙滩灯塔" />
+        </div>
+        <div class="form-field">
+          <label for="ap-time">建议时段</label>
+          <input id="ap-time" type="text" placeholder="例如：17:00 日落" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ap-en">英文/当地名（用于 Google 检索）</label>
+          <input id="ap-en" type="text" placeholder="可选" />
+        </div>
+        <div class="form-field">
+          <label for="ap-city">所在城市/区域</label>
+          <input id="ap-city" type="text" placeholder="例如：里斯本 / 雷克雅未克" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="ap-gmaps">Google Maps 链接（粘贴后自动解析经纬度）</label>
+        <input id="ap-gmaps" type="text" placeholder="粘贴包含 @lat,lng 或 ?q=lat,lng 的 Google 地图链接" />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ap-lat">纬度 (Lat) *</label>
+          <input id="ap-lat" type="number" step="0.0001" required placeholder="自动解析或手动填" />
+        </div>
+        <div class="form-field">
+          <label for="ap-lng">经度 (Lng) *</label>
+          <input id="ap-lng" type="number" step="0.0001" required placeholder="自动解析或手动填" />
+        </div>
+      </div>
+      <div class="form-checks">
+        <label><input type="checkbox" id="ap-sunset" /> 🌅 黄金日落</label>
+        <label><input type="checkbox" id="ap-water" /> 🌊 海 / 河风光</label>
+        <label><input type="checkbox" id="ap-booking" /> 需提前预约</label>
+      </div>
+      <div class="form-field">
+        <label for="ap-desc">亮点说明</label>
+        <textarea id="ap-desc" rows="2" placeholder="为什么想去这里、看什么风景或吃什么..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ap-tips">实用 Tips</label>
+          <input id="ap-tips" type="text" placeholder="停车、开放时间、机位提示..." />
+        </div>
+        <div class="form-field">
+          <label for="ap-url">预约 / 官网链接</label>
+          <input id="ap-url" type="url" placeholder="https://..." />
+        </div>
+      </div>
+      <p class="form-error" id="ap-error" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="outlined-btn" data-close-dialog="add-place-dialog">取消</button>
+        <button type="submit" class="primary-btn compact">添加到行程与地图</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add Stay Modal -->
+  <dialog id="add-stay-dialog" class="modal">
+    <form class="modal-inner" id="add-stay-form" method="dialog">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">ADD ACCOMMODATION</div>
+          <h3>添加住宿卡片</h3>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="add-stay-dialog" aria-label="关闭">×</button>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="as-cn">酒店名称 *</label>
+          <input id="as-cn" type="text" required placeholder="例如：海景温泉旅馆" />
+        </div>
+        <div class="form-field">
+          <label for="as-dates">入住日期 *</label>
+          <input id="as-dates" type="text" required placeholder="例如：5月1日 — 5月3日（2晚）" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="as-en">英文原名</label>
+          <input id="as-en" type="text" placeholder="可选" />
+        </div>
+        <div class="form-field">
+          <label for="as-parking">停车信息</label>
+          <input id="as-parking" type="text" placeholder="例如：免费私人停车场" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="as-gmaps">Google Maps 链接（可选，用于导航）</label>
+        <input id="as-gmaps" type="text" placeholder="粘贴 Google Maps 链接自动解析坐标" />
+      </div>
+      <div class="form-field">
+        <label for="as-highlight">亮点备注</label>
+        <input id="as-highlight" type="text" placeholder="例如：阳台正对海景日出，含早餐" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="outlined-btn" data-close-dialog="add-stay-dialog">取消</button>
+        <button type="submit" class="primary-btn compact">保存住宿</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add Booking Modal -->
+  <dialog id="add-booking-dialog" class="modal">
+    <form class="modal-inner" id="add-booking-form" method="dialog">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">ADD CHECKLIST ITEM</div>
+          <h3>添加预约 / 行前待办</h3>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="add-booking-dialog" aria-label="关闭">×</button>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ab-title">事项名称 *</label>
+          <input id="ab-title" type="text" required placeholder="例如：蓝湖温泉门票 / 租车订单" />
+        </div>
+        <div class="form-field">
+          <label for="ab-day">时间标签</label>
+          <input id="ab-day" type="text" placeholder="例如：出发前1个月 / Day 2" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="ab-desc">说明备注</label>
+        <input id="ab-desc" type="text" placeholder="提醒事项、场次选择..." />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="ab-url">官方链接（可选）</label>
+          <input id="ab-url" type="url" placeholder="https://..." />
+        </div>
+        <div class="form-field" style="display:flex;align-items:flex-end;padding-bottom:8px;">
+          <label class="fav-toggle"><input type="checkbox" id="ab-req" checked /> 计入必办进度</label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="outlined-btn" data-close-dialog="add-booking-dialog">取消</button>
+        <button type="submit" class="primary-btn compact">添加到工具箱</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Favorites & Full Atlas Backup Drawer -->
+  <dialog id="drawer-dialog" class="modal drawer-modal">
+    <div class="modal-inner" id="drawer-body"></div>
+  </dialog>
+
+  <!-- Full-Screen Photo Reference Lightbox -->
+  <dialog id="photo-lightbox" class="lightbox-modal">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lightbox-close-btn" aria-label="关闭大图">×</button>
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </dialog>
+
+  <script src="./vendor/leaflet.js"></script>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
