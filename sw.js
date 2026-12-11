@@ -1,4 +1,4 @@
-const CACHE_NAME = "seven-mo-v4";
+const CACHE_NAME = "seven-mo-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",

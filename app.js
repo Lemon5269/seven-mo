@@ -640,6 +640,89 @@
     return tl;
   }
 
+  function drawDayRouteLines(trip, d, dayPlaces, targetLayer, isMini = false) {
+    const sorted = [...dayPlaces].sort((a, b) => a.order - b.order);
+    const mainPlaces = sorted.filter((p) => !p.optional);
+    const optPlaces = sorted.filter((p) => p.optional);
+    const mainColor = d && d.mode === "drive" ? "#0ea5e9" : "#ff5e6c";
+    const mainWeight = isMini ? 3.4 : 4.2;
+    const optWeight = isMini ? 2.6 : 3.2;
+    const isPtDay7 = trip && trip.id === "portugal-2027" && d && d.day === 7;
+    const douroStart = [41.1823, -7.5525];
+    const allBoundPts = sorted.map((p) => [p.lat, p.lng]);
+
+    // 1. Main route line
+    const mainPts = mainPlaces.map((p) => [p.lat, p.lng]);
+    if (isPtDay7 && mainPts.length) {
+      mainPts.unshift(douroStart);
+      allBoundPts.push(douroStart);
+      if (!isMini) {
+        L.circleMarker(douroStart, {
+          radius: 6,
+          color: "#0ea5e9",
+          weight: 2.5,
+          fillColor: "#ffffff",
+          fillOpacity: 1
+        }).bindTooltip("Day 7 起点：Quinta de la Rosa 杜罗河谷酒庄退房出发", { sticky: true }).addTo(targetLayer);
+      }
+    }
+    if (mainPts.length >= 2) {
+      const line = L.polyline(mainPts, {
+        color: mainColor,
+        weight: mainWeight,
+        opacity: 0.9,
+        dashArray: d && d.mode === "drive" ? undefined : (isMini ? "6, 6" : "7, 7")
+      });
+      if (!isMini) line.bindTooltip(`Day ${d.day} 主线行程`, { sticky: true });
+      line.addTo(targetLayer);
+    }
+
+    // 2. Optional / detour branch lines so no pin is ever disconnected
+    optPlaces.forEach((opt) => {
+      if (isPtDay7 && opt.id === "d7-coimbra") {
+        // Alternate Route B: Douro Valley -> Coimbra -> Lisbon SIXT return (no north-south zig-zag)
+        const sixt = mainPlaces.find((p) => p.id === "d7-sixt-return") || mainPlaces[mainPlaces.length - 1];
+        const branchPts = [douroStart, [opt.lat, opt.lng]];
+        if (sixt) branchPts.push([sixt.lat, sixt.lng]);
+        const branch = L.polyline(branchPts, {
+          color: "#f59e0b",
+          weight: optWeight,
+          opacity: 0.88,
+          dashArray: "6, 6"
+        });
+        if (!isMini) branch.bindTooltip(`备选线 B：经 ${opt.name}`, { sticky: true });
+        branch.addTo(targetLayer);
+        return;
+      }
+
+      const idx = sorted.findIndex((p) => p.id === opt.id);
+      let prevMain = null;
+      for (let i = idx - 1; i >= 0; i--) {
+        if (!sorted[i].optional) { prevMain = sorted[i]; break; }
+      }
+      let nextMain = null;
+      for (let i = idx + 1; i < sorted.length; i++) {
+        if (!sorted[i].optional) { nextMain = sorted[i]; break; }
+      }
+      const branchPts = [];
+      if (prevMain) branchPts.push([prevMain.lat, prevMain.lng]);
+      branchPts.push([opt.lat, opt.lng]);
+      if (nextMain) branchPts.push([nextMain.lat, nextMain.lng]);
+      if (branchPts.length >= 2) {
+        const branch = L.polyline(branchPts, {
+          color: "#f59e0b",
+          weight: optWeight,
+          opacity: 0.88,
+          dashArray: "6, 6"
+        });
+        if (!isMini) branch.bindTooltip(`可选支线：${opt.name}`, { sticky: true });
+        branch.addTo(targetLayer);
+      }
+    });
+
+    return { hasOptional: optPlaces.length > 0, boundPts: allBoundPts };
+  }
+
   function createMiniMapInstance(el, mode) {
     if (!el || el.dataset.mounted === "1" || typeof L === "undefined") return;
     el.dataset.mounted = "1";
@@ -703,15 +786,7 @@
       const dayNum = Number(mode);
       const d = trip.days.find((x) => x.day === dayNum);
       const dayPlaces = trip.places.filter((p) => p.day === dayNum).sort((a, b) => a.order - b.order);
-      const mainLinePts = dayPlaces.filter((p) => !p.optional).map((p) => [p.lat, p.lng]);
-      if (mainLinePts.length >= 2) {
-        L.polyline(mainLinePts, {
-          color: d && d.mode === "drive" ? "#0ea5e9" : "#ff5e6c",
-          weight: 3.4,
-          opacity: 0.9,
-          dashArray: d && d.mode === "drive" ? undefined : "6, 6"
-        }).addTo(mm);
-      }
+      const { boundPts } = drawDayRouteLines(trip, d, dayPlaces, mm, true);
       dayPlaces.forEach((p) => {
         L.marker([p.lat, p.lng], {
           interactive: false,
@@ -723,8 +798,8 @@
           })
         }).addTo(mm);
       });
-      if (dayPlaces.length === 1) mm.setView([dayPlaces[0].lat, dayPlaces[0].lng], 13);
-      else if (dayPlaces.length > 1) mm.fitBounds(L.latLngBounds(dayPlaces.map((p) => [p.lat, p.lng])), { padding: [26, 26], maxZoom: 14 });
+      if (boundPts.length === 1) mm.setView(boundPts[0], 13);
+      else if (boundPts.length > 1) mm.fitBounds(L.latLngBounds(boundPts), { padding: [26, 26], maxZoom: 14 });
       else mm.setView(trip.center || [39.9, -8.5], trip.zoom || 7);
     }
 
@@ -1463,26 +1538,19 @@
       }
     } else {
       const d = trip.days.find((x) => x.day === Number(state.mapDay)) || trip.days[0];
-      const dayLinePts = trip.places
-        .filter((p) => p.day === d.day && !p.optional)
-        .sort((a, b) => a.order - b.order)
-        .map((p) => [p.lat, p.lng]);
+      const dayPlaces = trip.places
+        .filter((p) => p.day === d.day)
+        .sort((a, b) => a.order - b.order);
+      const { hasOptional } = drawDayRouteLines(trip, d, dayPlaces, routesLayer, false);
 
       routeBar.innerHTML = `
         <div>
           <strong>Day ${d.day}（${esc(d.shortDate)}）· ${esc(d.city)}</strong>
           ${d.sunset ? `<span style="margin-left:10px;font-size:12.5px;color:var(--muted);">🌅 日落 ${esc(d.sunset)} · ${esc(d.sunsetSpot)}</span>` : ""}
+          ${hasOptional ? `<span style="margin-left:10px;font-size:12px;color:#d97706;font-weight:650;">┅ 橙虚线为可选支线</span>` : ""}
         </div>
         <a class="gmaps-btn" href="${buildDayGoogleMapsRoute(trip, d)}" target="_blank" rel="noopener">🧭 在 Google Maps 开始今日多点导航 ↗</a>
       `;
-      if (dayLinePts.length >= 2) {
-        L.polyline(dayLinePts, {
-          color: d.mode === "drive" ? "#0ea5e9" : "#ff5e6c",
-          weight: 4.2,
-          opacity: 0.88,
-          dashArray: d.mode === "drive" ? undefined : "7, 7"
-        }).addTo(routesLayer);
-      }
     }
 
     places.forEach((p) => {
