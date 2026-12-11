@@ -185,6 +185,28 @@
       .join("")}</div>`;
   }
 
+  function renderBookingBadge(p) {
+    const kind = p.bookingKind;
+    if (kind === "ticket") return `<span class="badge ticket-req">🎫 景点必提前购票</span>`;
+    if (kind === "ticket-opt") return `<span class="badge ticket-opt">🎫 如入内需提前购票</span>`;
+    if (kind === "restaurant") return `<span class="badge rest-req">🍽️ 餐厅必提前预约</span>`;
+    if (kind === "restaurant-opt") return `<span class="badge rest-opt">🍽️ 建议提前留位</span>`;
+    if (kind === "walkin") return `<span class="badge rest-opt">🍽️ 现场排位免预约</span>`;
+    if (kind === "car") return `<span class="badge ticket-req">🚗 租车已订</span>`;
+    return p.bookingRequired ? `<span class="badge booking">需预约 / 购票</span>` : "";
+  }
+
+  function renderBookingCallout(p) {
+    if (!p.bookingNote) return "";
+    const cls = p.bookingKind === "restaurant"
+      ? "is-restaurant"
+      : (p.bookingKind === "ticket" || p.bookingKind === "car" ? "is-ticket" : "is-opt");
+    return `<div class="booking-callout ${cls}">
+      <span>${esc(p.bookingNote)}</span>
+      ${p.bookingUrl ? `<a href="${esc(p.bookingUrl)}" target="_blank" rel="noopener">官网预约 ↗</a>` : ""}
+    </div>`;
+  }
+
   async function refreshModalPhotoGallery(place, toastText = "") {
     const wrap = document.getElementById("modal-photo-gallery");
     if (!wrap || !place) return;
@@ -1217,13 +1239,15 @@
             ${p.waterHighlight ? `<span class="badge water">🌊 海 / 河风光</span>` : ""}
             ${p.photos && p.photos.length ? `<span class="badge photo">📷 ${p.photos.length} 张实拍</span>` : ""}
             ${p.photoGuide ? `<span class="badge photo">📸 机位与姿势</span>` : ""}
-            ${p.bookingRequired ? `<span class="badge booking">需预约 / 购票</span>` : ""}
+            ${renderBookingBadge(p)}
             ${p.optional ? `<span class="badge optional">备选 · 可按心情取舍</span>` : ""}
             ${p.isCustom ? `<span class="badge">自建点位</span>` : ""}
             ${(p.tags || []).slice(0, 2).map((t) => `<span class="badge">${highlight(t, query)}</span>`).join("")}
           </div>
 
           <p class="card-desc">${highlight(p.desc || "", query)}</p>
+
+          ${renderBookingCallout(p)}
 
           ${p.tips ? `<div class="card-tip"><strong>Tips：</strong>${highlight(p.tips, query)}</div>` : ""}
 
@@ -1829,11 +1853,12 @@
       <div class="card-badges">
         ${p.sunsetHighlight ? `<span class="badge sunset">🌅 黄金日落${d.sunset ? " " + d.sunset : ""}</span>` : ""}
         ${p.waterHighlight ? `<span class="badge water">🌊 海 / 河风光</span>` : ""}
-        ${p.bookingRequired ? `<span class="badge booking">需提前预约</span>` : ""}
+        ${renderBookingBadge(p)}
         ${(p.tags || []).map((t) => `<span class="badge">${esc(t)}</span>`).join("")}
       </div>
 
       <p class="card-desc" style="margin-top:8px;">${esc(p.desc || "")}</p>
+      ${renderBookingCallout(p)}
       ${p.tips ? `<div class="card-tip"><strong>实用 Tips：</strong>${esc(p.tips)}</div>` : ""}
 
       ${p.photoGuide ? `
