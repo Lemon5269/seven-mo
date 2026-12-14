@@ -398,3 +398,169 @@ dialog.modal::backdrop { background: rgba(23, 37, 64, 0.48); backdrop-filter: bl
   .typing-actions { flex-direction: column; align-items: stretch; }
   .typing-actions-left, .typing-actions-right { justify-content: space-between; }
 }
+
+
+/* ==================== INTERACTIVE WORD & PHRASE BREAKDOWN ==================== */
+.lex-phrase,
+.lex-word {
+  appearance: none;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  padding: 0 2px;
+  margin: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline;
+  line-height: inherit;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.lex-phrase {
+  background: rgba(37, 99, 235, 0.10);
+  color: #1d4ed8;
+  border-bottom: 1.8px dashed rgba(37, 99, 235, 0.65);
+  font-weight: 700;
+  padding: 0 4px;
+}
+.lex-phrase:hover {
+  background: rgba(37, 99, 235, 0.20);
+  color: #1e3a8a;
+}
+.lex-word:hover {
+  background: rgba(249, 115, 22, 0.14);
+  color: #c2410c;
+  text-decoration: underline dotted rgba(249, 115, 22, 0.65);
+  text-underline-offset: 3px;
+}
+.lex-word.has-entry {
+  border-bottom: 1px dotted rgba(100, 116, 139, 0.45);
+}
+
+.phrase-chips-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 0 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+  border: 1px solid #bfdbfe;
+  font-size: 12.2px;
+}
+.phrase-chips-label {
+  font-weight: 700;
+  color: #1e40af;
+  margin-right: 2px;
+}
+.phrase-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid #93c5fd;
+  background: #fff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.phrase-pill-btn:hover {
+  background: #2563eb;
+  color: #fff;
+  border-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
+}
+.phrase-pill-btn small {
+  font-weight: 500;
+  opacity: 0.78;
+}
+.study-phrase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.lex-hint-micro {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.lex-modal {
+  max-width: 480px;
+  width: calc(100vw - 28px);
+}
+.lex-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lex-term-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lex-term {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.3px;
+}
+.lex-ipa {
+  font-size: 13px;
+  color: #2563eb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #eff6ff;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+.lex-pos {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7c3aed;
+  background: #f5f3ff;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.lex-zh-box {
+  background: linear-gradient(135deg, #fff7ed 0%, #fff1f2 100%);
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-size: 15px;
+  font-weight: 750;
+  color: #9a3412;
+  margin-bottom: 10px;
+}
+.lex-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  padding: 10px 12px;
+  margin-bottom: 9px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #334155;
+}
+.lex-section small {
+  display: block;
+  font-size: 11px;
+  font-weight: 750;
+  color: #2563eb;
+  margin-bottom: 3px;
+}
+.lex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

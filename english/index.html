@@ -147,6 +147,9 @@
             <!-- Full Dictation Hint Area -->
             <div class="hint-strip" id="hint-strip" hidden></div>
 
+            <!-- Interactive Phrase Breakdown Chips -->
+            <div class="phrase-chips-strip" id="phrase-chips-strip" hidden></div>
+
             <!-- Input Area -->
             <div class="typing-input-wrap">
               <textarea id="typing-input" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="在这里直接手敲英文句子，按 Enter 提交校对..."></textarea>
@@ -271,7 +274,13 @@
     </div>
   </dialog>
 
+  <!-- Phrase & Word Breakdown Modal -->
+  <dialog id="lexicon-dialog" class="modal lex-modal">
+    <div class="modal-inner" id="lexicon-dialog-body"></div>
+  </dialog>
+
   <script src="./data.js"></script>
+  <script src="./lexicon.js"></script>
   <script src="./app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

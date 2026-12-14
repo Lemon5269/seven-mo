@@ -1,9 +1,10 @@
-const CACHE_NAME = "goabroad-english-v2";
+const CACHE_NAME = "goabroad-english-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./data.js",
+  "./lexicon.js",
   "./app.js",
   "./brand.svg",
   "./manifest.json"

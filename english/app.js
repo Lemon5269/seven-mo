@@ -2,6 +2,9 @@
   "use strict";
 
   const DATA = window.ABROAD_ENGLISH_DATA;
+  const LEXICON = window.ABROAD_LEXICON || { phrases: [], words: {} };
+  const SORTED_PHRASES = [...(LEXICON.phrases || [])].sort((a, b) => b.term.length - a.term.length);
+  const PHRASE_MAP = new Map(SORTED_PHRASES.map((p) => [p.term.toLowerCase(), p]));
   const STORAGE_KEY = "goabroad-english-v1";
 
   // ==================== PERSISTENCE ====================
@@ -491,11 +494,214 @@
     else renderTypingCard(false);
   }
 
+  function escapeRegExp(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function lookupWordEntry(rawWord) {
+    const clean = String(rawWord || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/^['-]+|['-]+$/g, "");
+    if (!clean) return null;
+    if (PHRASE_MAP.has(clean)) return { kind: "phrase", entry: PHRASE_MAP.get(clean) };
+    const dict = LEXICON.words || {};
+    if (dict[clean]) return { kind: "word", term: clean, entry: dict[clean] };
+    // Try common inflections / contractions
+    const candidates = [];
+    if (clean.endsWith("'s")) candidates.push(clean.slice(0, -2));
+    if (clean.endsWith("ies") && clean.length > 4) candidates.push(clean.slice(0, -3) + "y");
+    if (clean.endsWith("es") && clean.length > 3) candidates.push(clean.slice(0, -2));
+    if (clean.endsWith("s") && clean.length > 3) candidates.push(clean.slice(0, -1));
+    if (clean.endsWith("ed") && clean.length > 4) {
+      candidates.push(clean.slice(0, -2), clean.slice(0, -1));
+    }
+    if (clean.endsWith("ing") && clean.length > 5) {
+      candidates.push(clean.slice(0, -3), clean.slice(0, -3) + "e");
+    }
+    for (const c of candidates) {
+      if (PHRASE_MAP.has(c)) return { kind: "phrase", entry: PHRASE_MAP.get(c) };
+      if (dict[c]) return { kind: "word", term: c, entry: dict[c] };
+    }
+    return null;
+  }
+
+  function findPhraseSpans(text) {
+    const str = String(text || "");
+    const spans = [];
+    for (const p of SORTED_PHRASES) {
+      const re = new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(p.term)}(?![A-Za-z0-9])`, "gi");
+      let m;
+      while ((m = re.exec(str)) !== null) {
+        const start = m.index;
+        const end = start + m[0].length;
+        const overlaps = spans.some((s) => !(end <= s.start || start >= s.end));
+        if (!overlaps) {
+          spans.push({ start, end, phrase: p, matched: m[0] });
+        }
+      }
+    }
+    spans.sort((a, b) => a.start - b.start);
+    return spans;
+  }
+
+  function wrapWordsInteractive(segment) {
+    const str = String(segment || "");
+    const re = /[A-Za-z0-9][A-Za-z0-9'’-]*/g;
+    let out = "";
+    let last = 0;
+    let m;
+    while ((m = re.exec(str)) !== null) {
+      if (m.index > last) out += esc(str.slice(last, m.index));
+      const tok = m[0];
+      if (/^\d+$/.test(tok)) {
+        out += esc(tok);
+      } else {
+        const hit = lookupWordEntry(tok);
+        const cls = hit ? "lex-word has-entry" : "lex-word";
+        out += `<button type="button" class="${cls}" data-lex-word="${esc(tok)}" title="点击查看「${esc(tok)}」释义与发音">${esc(tok)}</button>`;
+      }
+      last = m.index + tok.length;
+    }
+    if (last < str.length) out += esc(str.slice(last));
+    return out;
+  }
+
+  function renderInteractiveEn(text) {
+    const str = String(text || "");
+    const spans = findPhraseSpans(str);
+    let out = "";
+    let pos = 0;
+    for (const sp of spans) {
+      if (sp.start > pos) {
+        out += wrapWordsInteractive(str.slice(pos, sp.start));
+      }
+      out += `<button type="button" class="lex-phrase" data-lex-phrase="${esc(sp.phrase.term)}" title="点击查看美式短语「${esc(sp.phrase.term)}」拆解">${esc(sp.matched)}</button>`;
+      pos = sp.end;
+    }
+    if (pos < str.length) {
+      out += wrapWordsInteractive(str.slice(pos));
+    }
+    return out;
+  }
+
+  function renderPhraseChipsHtml(text, compact = false) {
+    const spans = findPhraseSpans(text);
+    const seen = new Set();
+    const unique = [];
+    for (const sp of spans) {
+      const key = sp.phrase.term.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(sp.phrase);
+      }
+    }
+    if (!unique.length) return "";
+    const pills = unique.map((p) => {
+      const shortZh = p.zh.split(/[\/（]/)[0].trim();
+      return `<button type="button" class="phrase-pill-btn" data-lex-phrase="${esc(p.term)}"><span>${esc(p.term)}</span><small>${esc(shortZh)}</small></button>`;
+    }).join("");
+    if (compact) {
+      return `<div class="study-phrase-row"><span class="lex-hint-micro">🔍 点词拆解：</span>${pills}</div>`;
+    }
+    return `<span class="phrase-chips-label">🔍 本句美式表达拆解（点词看由来与发音）：</span>${pills}`;
+  }
+
+  function openLexiconModal(opts) {
+    const dlg = document.getElementById("lexicon-dialog");
+    const body = document.getElementById("lexicon-dialog-body");
+    if (!dlg || !body) return;
+
+    let phraseObj = null;
+    let wordObj = null;
+    let displayTerm = "";
+
+    if (opts.phraseKey) {
+      phraseObj = PHRASE_MAP.get(String(opts.phraseKey).toLowerCase()) || null;
+      displayTerm = phraseObj ? phraseObj.term : opts.phraseKey;
+    } else if (opts.word) {
+      displayTerm = opts.word;
+      const found = lookupWordEntry(opts.word);
+      if (found && found.kind === "phrase") {
+        phraseObj = found.entry;
+        displayTerm = phraseObj.term;
+      } else if (found && found.kind === "word") {
+        wordObj = found;
+      }
+    }
+
+    const cambridgeUrl = `https://dictionary.cambridge.org/dictionary/english-chinese-simplified/${encodeURIComponent(displayTerm.toLowerCase().replace(/\s+/g, "-"))}`;
+
+    if (phraseObj) {
+      const cleanExampleEn = phraseObj.example.replace(/（[^）]*）/g, "").trim();
+      body.innerHTML = `
+        <div class="lex-head">
+          <div>
+            <div style="font-size:11px;font-weight:750;color:#2563eb;letter-spacing:0.6px;margin-bottom:4px;">🇺🇸 地道美式表达精讲</div>
+            <div class="lex-term-row">
+              <span class="lex-term">${esc(phraseObj.term)}</span>
+              ${phraseObj.ipa ? `<span class="lex-ipa">${esc(phraseObj.ipa)}</span>` : ""}
+            </div>
+          </div>
+          <button type="button" class="icon-close" data-close-dialog="lexicon-dialog" aria-label="关闭">×</button>
+        </div>
+        <div class="lex-zh-box">${esc(phraseObj.zh)}</div>
+        <div class="lex-section">
+          <small>💡 为什么美国人这么说（字面由来 & 语感）</small>
+          ${esc(phraseObj.origin)}
+        </div>
+        <div class="lex-section">
+          <small>🗣️ 高频搭配 / 实用例句</small>
+          ${esc(phraseObj.example)}
+        </div>
+        <div class="lex-actions">
+          <button type="button" class="primary-btn compact" data-speak="${esc(phraseObj.term)}">🔊 朗读词组</button>
+          ${cleanExampleEn ? `<button type="button" class="ocean-btn compact" data-speak="${esc(cleanExampleEn)}">🔊 听例句</button>` : ""}
+          <a class="outlined-btn small-btn" href="${cambridgeUrl}" target="_blank" rel="noopener">剑桥词典 ↗</a>
+        </div>
+      `;
+    } else if (wordObj) {
+      body.innerHTML = `
+        <div class="lex-head">
+          <div>
+            <div style="font-size:11px;font-weight:750;color:#2563eb;letter-spacing:0.6px;margin-bottom:4px;">📖 离线高频词典</div>
+            <div class="lex-term-row">
+              <span class="lex-term">${esc(displayTerm)}</span>
+              ${wordObj.entry.pos ? `<span class="lex-pos">${esc(wordObj.entry.pos)}</span>` : ""}
+              ${wordObj.entry.ipa ? `<span class="lex-ipa">${esc(wordObj.entry.ipa)}</span>` : ""}
+            </div>
+          </div>
+          <button type="button" class="icon-close" data-close-dialog="lexicon-dialog" aria-label="关闭">×</button>
+        </div>
+        <div class="lex-zh-box">${esc(wordObj.entry.zh)}</div>
+        <div class="lex-actions">
+          <button type="button" class="primary-btn compact" data-speak="${esc(displayTerm)}">🔊 朗读这个词</button>
+          <a class="outlined-btn small-btn" href="${cambridgeUrl}" target="_blank" rel="noopener">查看剑桥详细例句 ↗</a>
+        </div>
+      `;
+    } else {
+      body.innerHTML = `
+        <div class="lex-head">
+          <div>
+            <div style="font-size:11px;font-weight:750;color:#64748b;letter-spacing:0.6px;margin-bottom:4px;">🔤 单词速查与发音</div>
+            <div class="lex-term-row">
+              <span class="lex-term">${esc(displayTerm)}</span>
+            </div>
+          </div>
+          <button type="button" class="icon-close" data-close-dialog="lexicon-dialog" aria-label="关闭">×</button>
+        </div>
+        <div class="lex-section">
+          这个词属于基础常用词，可直接点下方按钮单独听它的美音读法，或一键查看剑桥双语释义。
+        </div>
+        <div class="lex-actions">
+          <button type="button" class="primary-btn compact" data-speak="${esc(displayTerm)}">🔊 朗读这个词</button>
+          <a class="outlined-btn small-btn" href="${cambridgeUrl}" target="_blank" rel="noopener">去剑桥词典查释义 ↗</a>
+        </div>
+      `;
+    }
+
+    if (!dlg.open) dlg.showModal();
+  }
+
   function highlightBlankInEn(item) {
-    const target = getClozeTarget(item);
-    const idx = item.en.toLowerCase().indexOf(target.toLowerCase());
-    if (idx === -1) return esc(item.en);
-    return esc(item.en.slice(0, idx)) + `<mark>${esc(item.en.slice(idx, idx + target.length))}</mark>` + esc(item.en.slice(idx + target.length));
+    return renderInteractiveEn(item.en);
   }
 
   function renderStudyPanel() {
@@ -511,6 +717,7 @@
               <div>
                 <div class="study-en">${highlightBlankInEn(item)}</div>
                 <div class="study-zh">${esc(item.zh)}</div>
+                ${renderPhraseChipsHtml(item.en, true)}
                 ${item.tip ? `<div class="study-tip">💡 ${esc(item.tip)}</div>` : ""}
               </div>
               <div class="study-ops">
@@ -560,23 +767,30 @@
       const before = idx >= 0 ? item.en.slice(0, idx) : "";
       const after = idx >= 0 ? item.en.slice(idx + targetPhrase.length) : "";
       const blankWordCount = tokenizeNormalized(targetPhrase).length;
-      clozeEl.innerHTML = `${esc(before)}<span class="cloze-blank-pill">${"_____ ".repeat(Math.min(blankWordCount, 4)).trim()}（${blankWordCount}词）</span>${esc(after)}`;
+      clozeEl.innerHTML = `${renderInteractiveEn(before)}<span class="cloze-blank-pill">${"_____ ".repeat(Math.min(blankWordCount, 4)).trim()}（${blankWordCount}词）</span>${renderInteractiveEn(after)}`;
     } else {
       clozeEl.hidden = true;
     }
 
-    // Hint / Reveal strip
+    // Hint / Reveal strip + Interactive Phrase Breakdown Chips
     const hintEl = document.getElementById("hint-strip");
+    const chipsEl = document.getElementById("phrase-chips-strip");
     if (state.showAnswer) {
       hintEl.hidden = false;
       hintEl.className = "hint-strip is-answer";
-      hintEl.textContent = `👀 参考答案：${targetPhrase}`;
+      hintEl.innerHTML = `👀 参考答案：${renderInteractiveEn(targetPhrase)} <span class="lex-hint-micro">（点任意词/蓝色短语看中文拆解）</span>`;
     } else if (state.showHint) {
       hintEl.hidden = false;
       hintEl.className = "hint-strip";
       hintEl.textContent = `💡 首字母提示：${buildFirstLetterHint(targetPhrase)}`;
     } else {
       hintEl.hidden = true;
+    }
+
+    if (chipsEl) {
+      const chipsHtml = state.showAnswer ? renderPhraseChipsHtml(item.en, false) : "";
+      chipsEl.hidden = !chipsHtml;
+      chipsEl.innerHTML = chipsHtml;
     }
 
     const input = document.getElementById("typing-input");
@@ -663,7 +877,8 @@
           <span style="font-size:12px;">再按一次 Enter 直接进入下一句 →</span>
         </div>
         <div class="diff-answer-full">
-          <strong>标准原句：</strong>${esc(item.en)}
+          <strong>标准原句：</strong>${renderInteractiveEn(item.en)}
+          ${renderPhraseChipsHtml(item.en, true)}
         </div>
       `;
       speakText(item.en);
@@ -686,8 +901,9 @@
           ${result.tokens.map((t) => `<span class="tok tok-${t.kind}">${esc(t.text)}</span>`).join("")}
         </div>
         <div class="diff-answer-full">
-          <strong>标准参考：</strong>${esc(targetPhrase)}
-          ${isCloze ? `<br/><span style="font-size:12.5px;color:var(--muted);">完整原句：${esc(item.en)}</span>` : ""}
+          <strong>标准参考：</strong>${renderInteractiveEn(targetPhrase)}
+          ${isCloze ? `<br/><span style="font-size:12.5px;color:var(--muted);">完整原句：${renderInteractiveEn(item.en)}</span>` : ""}
+          ${renderPhraseChipsHtml(item.en, true)}
         </div>
       `;
     }
@@ -774,6 +990,7 @@
           <div style="font-size:11.5px;font-weight:700;color:var(--ocean);margin-bottom:3px;">${item.scenarioIcon} ${esc(item.scenarioTitle)}</div>
           <div class="study-en">${highlightBlankInEn(item)}</div>
           <div class="study-zh">${esc(item.zh)}</div>
+          ${renderPhraseChipsHtml(item.en, true)}
           ${item.tip ? `<div class="study-tip">💡 ${esc(item.tip)}</div>` : ""}
         </div>
         <div class="study-ops">
@@ -787,6 +1004,22 @@
 
   // ==================== EVENTS ====================
   document.addEventListener("click", (e) => {
+    const lexPhrase = e.target.closest("[data-lex-phrase]");
+    if (lexPhrase) {
+      e.preventDefault();
+      e.stopPropagation();
+      openLexiconModal({ phraseKey: lexPhrase.dataset.lexPhrase });
+      return;
+    }
+
+    const lexWord = e.target.closest("[data-lex-word]");
+    if (lexWord) {
+      e.preventDefault();
+      e.stopPropagation();
+      openLexiconModal({ word: lexWord.dataset.lexWord });
+      return;
+    }
+
     const nav = e.target.closest("[data-nav]");
     if (nav) {
       e.preventDefault();
