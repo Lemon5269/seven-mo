@@ -1806,8 +1806,8 @@
           `).join("")}
         </div>
         <div class="log-card">
-          <div class="eyebrow">SELF-DRIVE BRIEF</div>
-          <h3>🚗 自驾与租车速查</h3>
+          <div class="eyebrow">${esc(carRental.eyebrow || "SELF-DRIVE BRIEF")}</div>
+          <h3>${esc(carRental.cardTitle || "🚗 自驾与租车速查")}</h3>
           <div class="log-item">
             <strong>${esc(carRental.period)}</strong>
             <div style="color:var(--water);font-weight:600;margin-bottom:4px;">${esc(carRental.branch)} · ${esc(carRental.address)}</div>
@@ -1817,8 +1817,8 @@
             ${carRental.tips.map((t) => `<li>${esc(t)}</li>`).join("")}
           </ul>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
-            <a class="gmaps-btn" href="${gmapsNavUrl(carRental.coords[0], carRental.coords[1])}" target="_blank" rel="noopener">🧭 导航去取车门店 ↗</a>
-            <a class="outlined-btn small-btn" href="${esc(carRental.branchUrl)}" target="_blank" rel="noopener">门店官网 ↗</a>
+            <a class="gmaps-btn" href="${gmapsNavUrl(carRental.coords[0], carRental.coords[1])}" target="_blank" rel="noopener">${esc(carRental.navLabel || "🧭 导航去取车门店 ↗")}</a>
+            ${carRental.branchUrl ? `<a class="outlined-btn small-btn" href="${esc(carRental.branchUrl)}" target="_blank" rel="noopener">${esc(carRental.branchLabel || "门店官网 ↗")}</a>` : ""}
           </div>
         </div>
       `;
@@ -1872,7 +1872,7 @@
           <div class="modal-photo-rows">
             <div class="modal-photo-row"><small>📐 最佳机位与构图</small>${esc(p.photoGuide.spot)}</div>
             <div class="modal-photo-row"><small>💃 推荐姿势（单人 / 双人）</small>${esc(p.photoGuide.pose)}</div>
-            <div class="modal-photo-row"><small>🧥 2月冬季穿搭配色</small>${esc(p.photoGuide.outfit)}${renderSwatchesHtml(p.photoGuide.palette)}</div>
+            <div class="modal-photo-row"><small>${esc(p.photoGuide.outfitLabel || "🧥 穿搭配色参考")}</small>${esc(p.photoGuide.outfit)}${renderSwatchesHtml(p.photoGuide.palette)}</div>
           </div>
         </div>
       ` : (p.photos && p.photos.length ? `
